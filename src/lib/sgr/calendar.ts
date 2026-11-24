@@ -1,3 +1,4 @@
+import { portalTime } from './special-departures'
 import { isValidDate, type AvailabilityResult } from './provider'
 import { validSchedule, type ScheduleType } from './live'
 
@@ -8,7 +9,7 @@ export function routeQuery(url: URL): RouteQuery {
   const service = url.searchParams.get('service') || 'inter_county'
   const departure = service === 'express' ? url.searchParams.get('departure') || '3.00' : ''
   if (!/^\d{1,3}$/.test(origin) || !/^\d{1,3}$/.test(destination) || origin === destination ||
-      !validSchedule(service) || (service === 'express' && !['3.00', '10.00'].includes(departure))) {
+      !validSchedule(service) || (service === 'express' && !['3.00', '10.00'].includes(departure) && !portalTime.test(departure))) {
     throw new Error('Choose a valid route and service.')
   }
   return { origin, destination, service, departure }

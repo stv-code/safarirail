@@ -1,3 +1,4 @@
+import { specialDepartures, portalTime, type SpecialDeparture } from './special-departures'
 import {
   AvailabilityParseError,
   parseAvailabilityHtml,
@@ -178,7 +179,7 @@ const stationCache = new Map<ScheduleType, Cached<SgrStation[]>>()
 const destinationCache = new Map<string, Cached<SgrStation[]>>()
 const directoryLoads = new Map<ScheduleType, Promise<SgrStation[]>>()
 const destinationLoads = new Map<string, Promise<SgrStation[]>>()
-const directories = new Map<ScheduleType, Cached<{ stations: SgrStation[]; window: BookingWindow }>>()
+const directories = new Map<ScheduleType, Cached<{ stations: SgrStation[]; window: BookingWindow; specials: SpecialDeparture[] }>>()
 
 async function responseText(
   session: PortalSession,
@@ -256,9 +257,9 @@ export async function getLiveDirectory(fetcher: typeof fetch = fetch, service: S
   const load = async () => {
     const session = new PortalSession(fetcher)
     const [html, foundStations] = await Promise.all([pageWithSession(session), stationsFor(session, service)])
-    return { stations: foundStations, window: parseBookingWindow(html) }
+    return { stations: foundStations, window: parseBookingWindow(html), specials: service === 'express' ? specialDepartures(html) : [] }
   }
-  const value = await (fetcher === fetch ? publicDirectory(`stations/${service}`, load) : load())
+  const value = await (fetcher === fetch ? publicDirectory(`stations-v2/${service}`, load) : load())
   stationCache.set(service, { value: value.stations, expiresAt: Date.now() + DIRECTORY_TTL_MS })
   if (fetcher === fetch) directories.set(service, { value, expiresAt: Date.now() + DIRECTORY_TTL_MS })
   return value
@@ -331,6 +332,13 @@ export async function checkLiveAvailability(
   }
   if (!stations.some((station) => station.id === origin)) throw new PortalError('search', 'invalid_origin')
   if (!destinations.some((station) => station.id === destination)) throw new PortalError('search', 'invalid_destination')
+  const special = service === 'express' && portalTime.test(departure)
+  const expected = special ? specialDepartures(pageHtml).find(option => option.value === departure &&
+    option.from === stations.find(station => station.id === origin)?.name &&
+    option.to === destinations.find(station => station.id === destination)?.name &&
+    date >= option.start && date <= option.end) : undefined
+  if (special && !expected) return { date, status: 'outside-window' as const, isLive: true,
+    source: 'live' as const, lastChecked: null, trains: [], message: 'This special departure does not run for this route and date.' }
   const csrfToken = csrfFromPage(pageHtml)
   const form = new URLSearchParams({
     csrf_token: csrfToken,
@@ -372,10 +380,10 @@ export async function checkLiveAvailability(
     throw error
   }
   const trains = parsedTrains
-    .filter((train) => train.date === date && train.origin === stations.find((item) => item.id === origin)?.name &&
+    .filter((train) => (!expected || (train.trainNumber === expected.train && train.departure === expected.time)) && train.date === date && train.origin === stations.find((item) => item.id === origin)?.name &&
       train.destination === destinations.find((item) => item.id === destination)?.name)
   if (!trains.length) {
-    if (confirmsSoldOut(html, stations.find((item) => item.id === origin)!.name,
+    if (!expected && confirmsSoldOut(html, stations.find((item) => item.id === origin)!.name,
       destinations.find((item) => item.id === destination)!.name, date)) {
       return { date, status: 'sold-out', lastChecked: new Date().toISOString(), source: 'live', isLive: true,
         message: 'Kenya Railways reports this service fully booked for the selected route and date.', trains: [] }

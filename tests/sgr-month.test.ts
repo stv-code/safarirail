@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(cache.limited).mockReturnValue(false)
   vi.mocked(cache.cachedResult).mockResolvedValue(undefined)
-  vi.mocked(live.getLiveDirectory).mockResolvedValue({ stations: [{ id: '2', name: 'Nairobi Terminus' }, { id: '3', name: 'Mombasa Terminus' }], window: { earliest: date, latest: monthDates(month).at(-1)!, discoveredAt: new Date().toISOString() } })
+  vi.mocked(live.getLiveDirectory).mockResolvedValue({ specials: [], stations: [{ id: '2', name: 'Nairobi Terminus' }, { id: '3', name: 'Mombasa Terminus' }], window: { earliest: date, latest: monthDates(month).at(-1)!, discoveredAt: new Date().toISOString() } })
   vi.mocked(cache.checkedResult).mockImplementation(async (_query, day) => ({ date: day, status: 'sold-out', lastChecked: new Date().toISOString(), source: 'live', isLive: true, trains: [] }))
 })
 describe('monthly availability', () => {

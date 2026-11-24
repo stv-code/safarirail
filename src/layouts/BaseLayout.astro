@@ -8,6 +8,7 @@ const {
   title = 'SGR Booking for Tourists | Nairobi to Mombasa | Safari Rail',
   description = 'Book your Nairobi to Mombasa SGR journey with independent assistance from Safari Rail. No M-Pesa? Compare fares, request seats and get help on WhatsApp.',
   canonical,
+  analytics = true,
   robots = 'index, follow',
 } = Astro.props
 const socialImage = `${siteConfig.url}/social-card.jpg`
@@ -26,8 +27,8 @@ const structuredData = {
 <!doctype html>
 <html lang="en">
   <head>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TZWT3XT7"></script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=G-PHN0LMM9Q3"></script>
+    {analytics && <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TZWT3XT7"></script>}
+    {analytics && <script async src="https://www.googletagmanager.com/gtm.js?id=G-PHN0LMM9Q3"></script>}
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){window.dataLayer.push(arguments)}
@@ -69,6 +70,6 @@ const structuredData = {
         return { ...event, url: url.href }
       }
     </script>
-    <Analytics />
+    {analytics && <Analytics />}
   </body>
 </html>

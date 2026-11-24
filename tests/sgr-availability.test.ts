@@ -37,6 +37,7 @@ function travelDateAfter(days: number) {
 }
 
 function makePortalFetcher(options: {
+  specialConfig?: string
   resultHtml?: string
   redirectSearch?: boolean
   challengePage?: boolean
@@ -59,7 +60,7 @@ function makePortalFetcher(options: {
       freshToken = `fresh-token-${pageNumber}`
       const responseHtml = options.challengePage
         ? '<html><title>Just a moment...</title></html>'
-        : `<html><form action="search-view-results.php" method="post"><input name="csrf_token" value="${freshToken}"></form>${options.turnstileWidget ? '<div class="cf-turnstile" data-sitekey="test"></div>' : ''}<script>$('.datepicker').datepicker({ minDate: -0, maxDate: "+60D" });</script></html>`
+        : `<html><form action="search-view-results.php" method="post"><input name="csrf_token" value="${freshToken}"></form>${options.turnstileWidget ? '<div class="cf-turnstile" data-sitekey="test"></div>' : ''}<script>${options.specialConfig || ''}$('.datepicker').datepicker({ minDate: -0, maxDate: "+60D" });</script></html>`
       return new Response(responseHtml, {
         status: 200,
         headers: {
@@ -125,6 +126,24 @@ describe('SGR availability provider boundary', () => {
     expect(body.get('depature_time')).toBe('10.00')
     expect(portal.calls.some(call => call.path.includes('schedule_type=express'))).toBe(true)
   })
+
+
+  it('discovers seasonal departures and excludes other trains from their seat counts', async () => {
+    const date = travelDateAfter(7)
+    const config = [{ train_no: 'A2', start_date: date, end_date: date, routes: [
+      { from: 'Nairobi Terminus', to: 'Mombasa Terminus', option_value: '09:40', departure_time: '09:40' },
+    ] }]
+    const specialConfig = 'var SPECIAL_EXPRESS_DEPARTURES = ' + JSON.stringify(config) + ';'
+    const resultHtml = historicalResult.replaceAll('N2','A2').replaceAll('08:00:00','09:40:00')
+    const portal = makePortalFetcher({ specialConfig, resultHtml })
+    expect((await getLiveDirectory(portal.fetcher, 'express')).specials[0].value).toBe('09:40')
+    const result = await checkLiveAvailability('2', '3', date, portal.fetcher, 'express', '09:40')
+    expect(result.trains.map(train => train.trainNumber)).toEqual(['A2'])
+    const other = makePortalFetcher({ specialConfig })
+    expect((await checkLiveAvailability('2', '3', date, other.fetcher, 'express', '09:40')).status).toBe('unavailable')
+    expect((await checkLiveAvailability('2', '3', travelDateAfter(8), other.fetcher, 'express', '09:40')).status).toBe('outside-window')
+  })
+
 
   it('exposes the existing SafariRail terminus routes', () => {
     expect(stations.map(({ name }) => name)).toEqual(['Nairobi Terminus', 'Mombasa Terminus'])

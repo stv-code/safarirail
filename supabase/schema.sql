@@ -35,6 +35,8 @@ create table if not exists public.reviews (
   route text not null default 'Madaraka Express' check (char_length(route) between 1 and 80),
   review_text text not null check (char_length(review_text) between 1 and 1200),
   country text check (country is null or char_length(country) between 1 and 80),
+  travel_class text check (travel_class in ('Economy', 'First Class', 'Premium')),
+  travel_year integer check (travel_year between 2017 and 9999),
   travel_month text check (travel_month is null or char_length(travel_month) between 1 and 20),
   traveller_type text check (traveller_type is null or char_length(traveller_type) between 1 and 40),
   booking_email text check (booking_email is null or char_length(booking_email) between 3 and 160),
@@ -53,9 +55,9 @@ alter table public.reviews add column if not exists verified_traveller boolean n
 create table if not exists public.review_moderation_events (
   id uuid primary key default gen_random_uuid(),
   review_id uuid not null references public.reviews(id) on delete cascade,
-  action text not null check (action in ('approved', 'rejected')),
+  action text not null check (action in ('pending', 'approved', 'rejected')),
   previous_status text not null check (previous_status in ('pending', 'approved', 'rejected')),
-  new_status text not null check (new_status in ('approved', 'rejected')),
+  new_status text not null check (new_status in ('pending', 'approved', 'rejected')),
   moderated_at timestamptz not null default now(),
   actor text not null
 );
@@ -197,3 +199,5 @@ with check (false);
 
 revoke all on function public.create_booking(text, text, date, text, integer, integer, integer, text, text, text, text, text) from public;
 grant execute on function public.create_booking(text, text, date, text, integer, integer, integer, text, text, text, text, text) to service_role;
+
+-- After this base schema, apply supabase/review-links.sql to enable booking review links.

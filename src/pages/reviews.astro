@@ -1,12 +1,15 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import Header from '../components/Header.astro'
+import { ticketClasses } from '../config/business'
+import countries from "../data/countries.json"
+import { REVIEW_EMAIL_MAX_LENGTH, REVIEW_TRAVELLER_TYPES, REVIEW_TRAVEL_MONTHS, REVIEW_MAX_LENGTH, REVIEW_NAME_MAX_LENGTH } from '../config/reviews'
 import Footer from '../components/Footer.astro'
 ---
 
-<BaseLayout
+<BaseLayout analytics={false}
   title="Traveller Reviews | Safari Rail"
-  description="Read traveller reviews or contact Safari Rail to share feedback about your SGR booking assistance."
+  description="Read customer reviews of Safari Rail booking assistance."
 >
   <main id="main-content">
     <section class="subhero">
@@ -23,11 +26,54 @@ import Footer from '../components/Footer.astro'
         <p class="eyebrow">Recent Feedback</p>
         <div>
           <h2>What Travellers Say</h2>
-          <p>Approved traveller feedback will appear here.</p>
+          <p>Recent reviews of our booking assistance, newest first.</p>
         </div>
       </div>
       <div class="reviews-list" aria-live="polite">
-        <p class="reviews-empty">There are no traveller reviews published yet. Please check back later.</p>
+        <p class="reviews-empty">Loading reviews...</p>
+      </div>
+      <div class="review-box">
+        <h2>Write a review</h2>
+        <form id="booking-review" method="post">
+          <label><span>Display name <b aria-hidden="true">*</b></span> <input required name="name" maxlength={REVIEW_NAME_MAX_LENGTH} placeholder="First name or nickname" /></label>
+          <label for="review-country">Country <b aria-hidden="true">*</b></label>
+          <select id="review-country" name="country" required autocomplete="country-name">
+            <option value="">Choose a country</option>
+            {countries.map(country => <option value={country.name}>{country.name}</option>)}
+          </select>
+          <label for="review-month">Travel month <b aria-hidden="true">*</b></label>
+          <select id="review-month" name="travelMonth" required>
+            <option value="">Choose a month</option>
+            {REVIEW_TRAVEL_MONTHS.map(month => <option value={month}>{month}</option>)}
+          </select>
+          <label for="review-year">Travel year <b aria-hidden="true">*</b></label>
+          <select id="review-year" name="travelYear" required>
+            <option value="">Choose a year</option>
+          </select>
+          <label for="review-class">Class <b aria-hidden="true">*</b></label>
+          <select id="review-class" name="travelClass" required>
+            <option value="">Choose a class</option>
+            {ticketClasses.map(({ label }) => <option value={label}>{label}</option>)}
+          </select>
+          <label for="review-type">Traveller type <b aria-hidden="true">*</b></label>
+          <select id="review-type" name="travellerType" required>
+            <option value="">Choose a traveller type</option>
+            {REVIEW_TRAVELLER_TYPES.map(type => <option value={type}>{type}</option>)}
+          </select>
+          <label><span>Booking email (private) <b aria-hidden="true">*</b></span>
+            <input type="email" required name="bookingEmail" autocomplete="email" maxlength={REVIEW_EMAIL_MAX_LENGTH} />
+          </label>
+          <label for="review-rating">Rating <b aria-hidden="true">*</b></label>
+          <select id="review-rating" required name="rating">
+            <option value="">Choose a rating</option>
+            {[1, 2, 3, 4, 5].map(n => <option value={n}>{n}</option>)}
+          </select>
+          <label><span>Your review <b aria-hidden="true">*</b></span> <textarea required name="reviewText" rows="4" maxlength={REVIEW_MAX_LENGTH} placeholder="How was your booking experience?"></textarea></label>
+          <small>Reviews are public after moderation. Leave out personal or booking details.</small>
+          <button class="primary-button" type="submit" disabled>Send review</button>
+        </form>
+        <p id="review-status" role="status"></p>
+        <noscript>Enable JavaScript to read and send reviews.</noscript>
       </div>
       <div class="review-proof-strip" aria-label="External Safari Rail trust links">
         <a href="https://share.google/Ql7b2rJhdHozWweVJ" target="_blank" rel="noopener noreferrer">
@@ -47,23 +93,123 @@ import Footer from '../components/Footer.astro'
           <span>Message +254 769 869 503</span>
         </a>
       </div>
-      <aside class="review-policy-note">
-        <h2>How Reviews Work</h2>
-        <p>Reviews are published after moderation. We do not display private booking details.</p>
-      </aside>
+
     </section>
 
-    <section class="section review-submit-section">
-      <div class="section-heading">
-        <p class="eyebrow">Share Your Experience</p>
-        <div>
-          <h2>Contact our team</h2>
-          <p>Review submissions through this page are temporarily unavailable. You can contact us directly.</p>
-          <p><a class="text-link" href="https://wa.me/254769869503">Message Safari Rail on WhatsApp</a></p>
-          <p><a class="text-link" href="mailto:support@safarirail.co.ke">support@safarirail.co.ke</a></p>
-        </div>
-      </div>
-    </section>
+
   </main>
   <Footer />
 </BaseLayout>
+
+<script>
+  import { FIRST_REVIEW_TRAVEL_YEAR } from '../config/reviews'
+  const yearSelect = document.querySelector<HTMLSelectElement>('#review-year')!
+  for (let year = new Date().getUTCFullYear(); year >= FIRST_REVIEW_TRAVEL_YEAR; year--) {
+    yearSelect.add(new Option(String(year), String(year)))
+  }
+
+  const list = document.querySelector<HTMLElement>('.reviews-list')!
+  const form = document.querySelector<HTMLFormElement>('#booking-review')!
+  const status = document.querySelector<HTMLElement>('#review-status')!
+  const button = form.querySelector('button')!
+  button.disabled = false
+
+  async function loadReviews() {
+    try {
+      const response = await fetch('/api/reviews')
+      if (!response.ok) throw new Error()
+      const { reviews } = await response.json()
+      const cards = reviews.map((review: { name: string; rating: number; country: string; route: string; travelMonth: string; travelYear: number | null; travellerType: string; travelClass: string; verifiedBooking: boolean; reviewText: string }) => {
+        const card = document.createElement('article')
+        card.className = 'review-card'
+        const header = document.createElement('div')
+        header.className = 'review-card-header'
+        const heading = document.createElement('h3')
+        heading.textContent = review.name
+        const rating = document.createElement('span')
+        rating.className = 'review-stars'
+        rating.textContent = 'Rating ' + review.rating
+        header.append(heading, rating)
+        const context = document.createElement('p')
+        context.className = 'review-meta'
+        context.textContent = [review.country, review.travellerType, review.travelClass, review.verifiedBooking && 'Verified booking', review.route !== 'Madaraka Express' && review.route, [review.travelMonth, review.travelYear].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
+        const comment = document.createElement('p')
+        comment.textContent = review.reviewText
+        comment.className = 'review-comment'
+        card.append(header)
+        if (context.textContent) card.append(context)
+        card.append(comment)
+        return card
+      })
+      list.replaceChildren(...cards)
+      if (!cards.length) list.textContent = 'There are no published reviews yet.'
+    } catch {
+      list.textContent = 'Reviews are temporarily unavailable. Please try again later.'
+    }
+  }
+  void loadReviews()
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (button.disabled) return
+    button.disabled = true
+    const data = new FormData(form)
+    status.textContent = 'Submitting…'
+    try {
+      const response = await fetch('/api/reviews', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'), country: data.get('country'), travelMonth: data.get('travelMonth'),
+          travelYear: Number(data.get('travelYear')), travellerType: data.get('travellerType'), travelClass: data.get('travelClass'),
+          bookingEmail: data.get('bookingEmail'), rating: Number(data.get('rating')), reviewText: data.get('reviewText'),
+        }),
+      })
+      const result = await response.json()
+      status.textContent = result.message
+      if (response.ok) {
+        form.reset()
+        form.hidden = true
+      }
+    } catch {
+      status.textContent = 'We could not confirm submission. Please try again later.'
+    } finally {
+      button.disabled = false
+    }
+  })
+</script>
+
+<style>
+  #booking-review label b { color: #b42318; }
+  .review-box { max-width: 38rem; margin-block: 2rem; padding: clamp(1rem, 4vw, 2rem); border: 1px solid #d3ddd8; border-radius: 1rem; background: #fff; }
+  #booking-review { max-width: 32rem; margin-block: 1.25rem; }
+  #booking-review:not([hidden]), #booking-review label:not([for]) { display: grid; gap: .6rem; }
+  #booking-review input, #booking-review select, #booking-review textarea { width: 100%; padding: .65rem; font: inherit; }
+  .reviews-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem);
+  }
+  .reviews-list :global(.review-card) {
+    min-width: 0;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow);
+    overflow-wrap: anywhere;
+  }
+  .reviews-list :global(.review-card-header) { align-items: baseline; margin-bottom: .4rem; }
+  .reviews-list :global(h3) { margin: 0; color: var(--forest); font: 600 1.35rem/1.25 Georgia, serif; }
+  .reviews-list :global(.review-stars) {
+    flex: none;
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    background: #faf0db;
+    color: #755020;
+    font-size: .82rem;
+  }
+  .reviews-list :global(.review-comment) {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e1e7e1;
+    color: var(--ink);
+    white-space: pre-line;
+  }
+</style>

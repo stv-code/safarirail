@@ -1,3 +1,4 @@
+import { portalTime } from '../../../src/lib/sgr/special-departures'
 import { checkedResult, cachedResult, limited } from '../../../src/lib/sgr/cache'
 import { routeQuery, monthDates, nairobiToday, calendarDay, type CalendarDay } from '../../../src/lib/sgr/calendar'
 import { getLiveDirectory } from '../../../src/lib/sgr/live'
@@ -18,14 +19,19 @@ export const onRequest = async ({ request }: { request: Request }) => {
     if (dates[dates.length - 1] < today || dates[0] > last.toISOString().slice(0, 10)) throw new Error('Choose a month in the current booking window.')
   } catch (error) { return Response.json({ message: (error as Error).message }, { status: 400, headers }) }
   try {
-    const { window, stations } = await getLiveDirectory(fetch, query.service)
+    const { window, stations, specials } = await getLiveDirectory(fetch, query.service)
     if (!stations.some(station => station.id === query.origin) || !stations.some(station => station.id === query.destination)) {
       return Response.json({ message: 'Choose valid stations for this service.' }, { status: 400, headers })
     }
+    const seasonal = portalTime.test(query.departure)
+    const schedules = seasonal ? specials.filter(option => option.value === query.departure &&
+      option.from === stations.find(station => station.id === query.origin)?.name &&
+      option.to === stations.find(station => station.id === query.destination)?.name) : []
+    if (seasonal && !schedules.length) return Response.json({ message: 'Choose a departure for this route.' }, { status: 400, headers })
     const earliest = window.earliest || nairobiToday()
     const latest = window.latest
     const days: CalendarDay[] = await Promise.all(dates.map(async date => {
-      if (date < earliest || (latest && date > latest)) return { date, status: 'outside-window', lastChecked: null }
+      if ((seasonal && !schedules.some(option => date >= option.start && date <= option.end)) || date < earliest || (latest && date > latest)) return { date, status: 'outside-window', lastChecked: null }
       const result = await cachedResult(query, date)
       return result ? calendarDay(result) : { date, status: 'unchecked', lastChecked: null }
     }))

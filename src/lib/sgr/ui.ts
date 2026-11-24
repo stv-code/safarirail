@@ -1,8 +1,9 @@
+import type { SpecialDeparture } from './special-departures'
 import type { AvailabilityResponse } from './client'
 import { nairobiToday, monthDates, type CalendarDay } from './calendar'
 
 type Station = { id: string; name: string }
-type Directory = { stations: Station[]; origin?: string; destinations?: Station[]; window: { earliest: string | null; latest: string | null } }
+type Directory = { specials?: SpecialDeparture[]; stations: Station[]; origin?: string; destinations?: Station[]; window: { earliest: string | null; latest: string | null } }
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const origin = $<HTMLSelectElement>('origin')
 const destination = $<HTMLSelectElement>('destination')
@@ -11,6 +12,8 @@ const classFilter = $<HTMLSelectElement>('seat-class')
 const refresh = $<HTMLButtonElement>('refresh')
 const retryMonth = $<HTMLButtonElement>('retry-month')
 const today = nairobiToday()
+let specials: SpecialDeparture[] = []
+let activeSpecial: SpecialDeparture | undefined
 let service = 'express'
 let month = today.slice(0, 7)
 let selected = today
@@ -32,7 +35,7 @@ let activeRouteKey = ''
 const descriptions: Record<string, string> = { express: 'Direct connections. Choose your departure.', inter_county: 'More stops. More places to discover.', phase2: 'Through the Rift Valley to Suswa.' }
 function query() { return new URLSearchParams({ origin: origin.value, destination: destination.value, service, departure: service === 'express' ? departure.value : '' }) }
 function detailKey(date: string) { return `${query()}:${date}` }
-function outside(date: string) { return date < earliest || Boolean(latest && date > latest) }
+function outside(date: string) { return Boolean(activeSpecial && (date < activeSpecial.start || date > activeSpecial.end)) || date < earliest || Boolean(latest && date > latest) }
 function readable(date: string, full = false) { return new Intl.DateTimeFormat('en-KE', { timeZone: 'UTC', ...(full ? { dateStyle: 'full' as const } : { weekday: 'short' as const, day: 'numeric' as const, month: 'long' as const }) }).format(new Date(`${date}T00:00:00Z`)) }
 function statusText(message: string, busy = false) { $('month-status').textContent = message; $('scan-indicator').classList.toggle('busy', busy) }
 async function request<T>(path: string, signal: AbortSignal): Promise<T> {
@@ -97,9 +100,9 @@ function renderCalendar() {
     button.append(number, count); button.addEventListener('click', () => { selected = date; renderCalendar(); void loadDetail() }); calendar.append(button)
   }
   if (focusDate) calendar.querySelector<HTMLButtonElement>(`[data-date="${focusDate}"]`)?.focus({ preventScroll: true })
-  $<HTMLButtonElement>('previous-month').disabled = month <= today.slice(0, 7)
+  $<HTMLButtonElement>('previous-month').disabled = month <= (activeSpecial && activeSpecial.start > today ? activeSpecial.start : today).slice(0, 7)
   const cap = latest || new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)
-  $<HTMLButtonElement>('next-month').disabled = month >= cap.slice(0, 7)
+  $<HTMLButtonElement>('next-month').disabled = month >= (activeSpecial && activeSpecial.end < cap ? activeSpecial.end : cap).slice(0, 7)
 }
 function renderDetail(result?: AvailabilityResponse) {
   $('results-title').textContent = readable(selected)
@@ -209,6 +212,23 @@ async function loadMonth() {
   }
 }
 function activateRoute() {
+  const previous = departure.value
+  departure.querySelectorAll('[data-special]').forEach(option => option.remove())
+  const matching = specials.filter(option => service === 'express' && option.from === origin.selectedOptions[0]?.text &&
+    option.to === destination.selectedOptions[0]?.text && option.end >= earliest && (!latest || option.start <= latest))
+  for (const special of matching) {
+    const option = new Option('Special ' + special.train + ' at ' + special.time, special.value)
+    option.dataset.special = 'true'
+    departure.add(option)
+  }
+  activeSpecial = matching.find(option => option.value === previous)
+  if (activeSpecial) {
+    departure.value = previous
+    if (outside(selected)) {
+      selected = activeSpecial.start > earliest ? activeSpecial.start : earliest
+      month = selected.slice(0, 7)
+    }
+  }
   ready = true; activeRouteKey = query().toString()
   for (const day of snapshots.get(activeRouteKey)?.values() || []) {
     if (day.lastChecked && Date.now() - Date.parse(day.lastChecked) < 120_000) days.set(day.date, day)
@@ -262,6 +282,7 @@ async function loadDirectory() {
     const response = await directoryFor(service)
     if (version !== routeVersion || signal.aborted) return
     if (!response.stations.length) throw new Error('Station information is temporarily unavailable.')
+    specials = response.specials || []
     earliest = response.window.earliest || today; latest = response.window.latest
     options(origin, response.stations, response.origin || 'Nairobi Terminus')
     if (response.origin === origin.value && response.destinations?.length) { options(destination, response.destinations, 'Mombasa Terminus'); activateRoute() }
@@ -281,7 +302,7 @@ destination.addEventListener('change', () => { resetRoute(); activateRoute() })
 departure.addEventListener('change', () => { if (!ready) return; resetRoute(); activateRoute() })
 $('swap-route').addEventListener('click', () => { if (!ready) return; const old = origin.value, next = destination.value; resetRoute(); origin.value = next; void loadDestinations(old) })
 $('previous-month').addEventListener('click', () => changeMonth(-1)); $('next-month').addEventListener('click', () => changeMonth(1))
-$('this-month').addEventListener('click', () => { month = today.slice(0, 7); renderCalendar(); void loadMonth() })
+$('this-month').addEventListener('click', () => { month = (activeSpecial && activeSpecial.start > today ? activeSpecial.start : today).slice(0, 7); renderCalendar(); void loadMonth() })
 $('retry-directory').addEventListener('click', () => { void loadDirectory() })
 retryMonth.addEventListener('click', () => { void loadMonth() }); refresh.addEventListener('click', () => { void loadDetail(true) })
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopMonth(); else if (ready) void loadMonth() })

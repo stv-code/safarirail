@@ -64,3 +64,4 @@ export const REVIEW_TRAVELLER_TYPES = [
   'Friends',
   'Business',
 ] as const
+export const FIRST_REVIEW_TRAVEL_YEAR = 2017

@@ -8,3 +8,5 @@ astro-dev*.log
 .vercel
 .env*
 .artifacts/
+.wrangler/
+supabase/.temp/

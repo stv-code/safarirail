@@ -111,6 +111,7 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
 
 
 <script>
+  import { festiveDeparture } from '@/config/festiveSchedule'
   import countries from '@/data/countries.json'
   const countryOptions = countries.map((country) => ({ code: country['alpha-2'], name: country.name }))
   const form = document.querySelector('#booking-panel')
@@ -316,6 +317,28 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
     }
   })
 
+  const departureSelect = document.querySelector<HTMLSelectElement>('#departure')
+  function updateFestiveDeparture() {
+    if (!departureSelect || !(dateInput instanceof HTMLInputElement) ||
+        !(fromStation instanceof HTMLSelectElement) || !(toStation instanceof HTMLSelectElement)) return
+    const service = festiveDeparture(dateInput.value, fromStation.value, toStation.value)
+    const existing = departureSelect.querySelector<HTMLOptionElement>('[data-festive]')
+    const label = service && 'Festive service (' + service.departure + ')'
+    if (existing && existing.value === label) return
+    existing?.remove()
+    if (label) {
+      const option = new Option(label, label)
+      option.dataset.festive = ''
+      departureSelect.add(option)
+    }
+  }
+  dateInput?.addEventListener('input', updateFestiveDeparture)
+  dateInput?.addEventListener('change', updateFestiveDeparture)
+  fromStation?.addEventListener('change', updateFestiveDeparture)
+  toStation?.addEventListener('change', updateFestiveDeparture)
+  window.addEventListener('pageshow', updateFestiveDeparture)
+  updateFestiveDeparture()
+
   prevButton?.addEventListener('click', () => setCurrentStep(currentStep - 1))
   nextButton?.addEventListener('click', () => {
     if (!validateCurrentStep()) return
@@ -331,9 +354,11 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
     const data = new FormData(form)
     const passengers = getPassengerPayload()
 
+    form.dataset.requestReference ??= 'SR-' + crypto.randomUUID()
     const messageLines = [
       'Hi Safari Rail, I would like to make a booking request.',
       '',
+      'Request reference: ' + form.dataset.requestReference,
       'From: ' + String(data.get('fromStation') || ''),
       'To: ' + String(data.get('toStation') || ''),
       'Class: ' + String(data.get('class') || ''),
