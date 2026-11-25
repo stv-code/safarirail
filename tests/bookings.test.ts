@@ -224,6 +224,7 @@ describe('booking API handler', () => {
     expect(body.persistenceWarning).toBe(true)
     expect(body.message).toContain('Continue on WhatsApp')
     const whatsappMessage = decodeURIComponent(body.whatsappUrl)
+    expect(whatsappMessage).not.toContain(body.bookingReference)
     expect(whatsappMessage).toContain('Please confirm availability and payment details.')
     expect(whatsappMessage).toContain('Passenger 1')
     expect(whatsappMessage).toContain('Name: Amina Patel')

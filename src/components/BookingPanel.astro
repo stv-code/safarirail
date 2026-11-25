@@ -354,11 +354,9 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
     const data = new FormData(form)
     const passengers = getPassengerPayload()
 
-    form.dataset.requestReference ??= 'SR-' + crypto.randomUUID()
     const messageLines = [
       'Hi Safari Rail, I would like to make a booking request.',
       '',
-      'Request reference: ' + form.dataset.requestReference,
       'From: ' + String(data.get('fromStation') || ''),
       'To: ' + String(data.get('toStation') || ''),
       'Class: ' + String(data.get('class') || ''),

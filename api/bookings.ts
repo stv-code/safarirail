@@ -318,11 +318,7 @@ export async function persistBooking(booking: NormalizedBooking, env: Env = proc
   }
 }
 
-function buildBookingWhatsappUrl(booking: NormalizedBooking, persisted: boolean) {
-  const intro = persisted
-    ? `Hi Safari Rail, my secure booking request reference is ${booking.reference}. Please confirm availability and payment details.`
-    : `Hi Safari Rail, my booking request reference is ${booking.reference}. Please confirm availability and payment details.`
-
+function buildBookingWhatsappUrl(booking: NormalizedBooking) {
   const passengerDetails = booking.passengers.map((passenger, index) => [
     `Passenger ${index + 1}`,
     `Name: ${passenger.fullName}`,
@@ -332,7 +328,7 @@ function buildBookingWhatsappUrl(booking: NormalizedBooking, persisted: boolean)
   ].join('\n')).join('\n\n')
 
   const details = [
-    intro,
+    'Hi Safari Rail. Please confirm availability and payment details.',
     '',
     `Class: ${booking.travelClass}`,
     `Travel date: ${booking.travelDate}`,
@@ -408,7 +404,7 @@ export default async function handler(req: BookingRequest, res: BookingResponse)
       })
       sendJson(res, 202, {
         bookingReference: validation.value.reference,
-        whatsappUrl: buildBookingWhatsappUrl(validation.value, false),
+        whatsappUrl: buildBookingWhatsappUrl(validation.value),
         message: 'Continue on WhatsApp so we can confirm availability and payment details.',
         persistenceWarning: true,
       })
@@ -417,7 +413,7 @@ export default async function handler(req: BookingRequest, res: BookingResponse)
 
     sendJson(res, 201, {
       bookingReference: validation.value.reference,
-      whatsappUrl: buildBookingWhatsappUrl(validation.value, true),
+      whatsappUrl: buildBookingWhatsappUrl(validation.value),
     })
   } catch (error) {
     console.error(error instanceof Error ? error.message : 'Unknown booking submission error')

@@ -25,7 +25,7 @@ const description = 'Your Safari Rail SGR booking assistance request has been re
         <p class="eyebrow">Your Safari Rail reference</p>
         <strong class="status-reference" id="request-reference">Reference unavailable</strong>
         <h2>Continue on WhatsApp</h2>
-        <p id="request-guidance">Send us your reference so we can confirm availability and guide you through payment. {bookingExperience.responseTimeLabel}</p>
+        <p id="request-guidance">Message us so we can confirm availability and guide you through payment. {bookingExperience.responseTimeLabel}</p>
         <div class="status-actions">
           <a class="primary-button" id="request-whatsapp" href={whatsappBaseUrl} target="_blank" rel="noopener noreferrer">Continue on WhatsApp</a>
           <a class="ghost-dark-button" href="/">Return Home</a>
@@ -53,9 +53,7 @@ const description = 'Your Safari Rail SGR booking assistance request has been re
   }
 
   if (whatsappLink instanceof HTMLAnchorElement) {
-    const message = reference
-      ? `Hi Safari Rail, my booking request reference is ${reference}. Please confirm availability and payment details.`
-      : 'Hi Safari Rail, I submitted a booking request. Please help me confirm availability.'
+    const message = 'Hi Safari Rail, I submitted a booking request. Please confirm availability and payment details.'
     whatsappLink.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`
   }
 </script>
