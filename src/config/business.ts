@@ -28,7 +28,7 @@ export const ticketClasses = [
     service: 500,
     ticketAdult: 1500,
     ticketChild: 750,
-    badge: 'Most Popular',
+    badge: '',
     features: ['Standard comfortable seating', 'Air conditioning throughout', 'Luggage storage space', 'Traveller booking support'],
   },
   {
@@ -39,7 +39,7 @@ export const ticketClasses = [
     service: 1000,
     ticketAdult: 4500,
     ticketChild: 2250,
-    badge: '',
+    badge: 'Most Popular',
     features: ['Reclining spacious seats', 'Premium lounge access', 'Tray tables & power outlets', 'Priority boarding'],
   },
   {
