@@ -32,6 +32,28 @@ import Footer from '../components/Footer.astro'
       <div class="reviews-list" aria-live="polite">
         <p class="reviews-empty">Loading reviews...</p>
       </div>
+      <template id="published-review">
+        <article class="review-card">
+          <div class="review-card-header">
+            <div class="review-identity">
+              <span class="review-initials" aria-hidden="true"></span>
+              <div>
+                <h3></h3>
+                <span class="review-verified" hidden>Verified booking</span>
+              </div>
+            </div>
+            <div class="review-score">
+              <span class="review-label">Rating</span>
+              <div><span class="review-stars" aria-hidden="true"></span> <strong></strong></div>
+            </div>
+          </div>
+          <dl class="review-details"></dl>
+          <div>
+            <span class="review-label">Review</span>
+            <p class="review-comment"></p>
+          </div>
+        </article>
+      </template>
       <div class="review-box">
         <h2>Write a review</h2>
         <form id="booking-review" method="post">
@@ -114,31 +136,39 @@ import Footer from '../components/Footer.astro'
   const button = form.querySelector('button')!
   button.disabled = false
 
+  const template = document.querySelector<HTMLTemplateElement>('#published-review')!
+
   async function loadReviews() {
     try {
       const response = await fetch('/api/reviews')
       if (!response.ok) throw new Error()
       const { reviews } = await response.json()
       const cards = reviews.map((review: { name: string; rating: number; country: string; route: string; travelMonth: string; travelYear: number | null; travellerType: string; travelClass: string; verifiedBooking: boolean; reviewText: string }) => {
-        const card = document.createElement('article')
-        card.className = 'review-card'
-        const header = document.createElement('div')
-        header.className = 'review-card-header'
-        const heading = document.createElement('h3')
-        heading.textContent = review.name
-        const rating = document.createElement('span')
-        rating.className = 'review-stars'
-        rating.textContent = 'Rating ' + review.rating
-        header.append(heading, rating)
-        const context = document.createElement('p')
-        context.className = 'review-meta'
-        context.textContent = [review.country, review.travellerType, review.travelClass, review.verifiedBooking && 'Verified booking', review.route !== 'Madaraka Express' && review.route, [review.travelMonth, review.travelYear].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
-        const comment = document.createElement('p')
-        comment.textContent = review.reviewText
-        comment.className = 'review-comment'
-        card.append(header)
-        if (context.textContent) card.append(context)
-        card.append(comment)
+        const card = template.content.firstElementChild!.cloneNode(true) as HTMLElement
+        card.querySelector('h3')!.textContent = review.name
+        const names = review.name.trim().split(/\s+/u)
+        const initials = names.length > 1 ? [names[0], names[names.length - 1]] : names
+        card.querySelector('.review-initials')!.textContent = initials.map(word => Array.from(word)[0]).join('').toLocaleUpperCase()
+        card.querySelector<HTMLElement>('.review-verified')!.hidden = !review.verifiedBooking
+        card.querySelector('.review-stars')!.textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating)
+        card.querySelector('.review-score strong')!.textContent = String(review.rating)
+
+        const details = card.querySelector('dl')!
+        for (const [label, value] of [
+          ['Country', review.country], ['Travel month', review.travelMonth], ['Travel year', review.travelYear],
+          ['Class', review.travelClass], ['Traveller type', review.travellerType],
+          ['Route', review.route === 'Madaraka Express' ? null : review.route],
+        ] as const) {
+          if (!value) continue
+          const group = document.createElement('div')
+          const term = document.createElement('dt')
+          const description = document.createElement('dd')
+          term.textContent = label
+          description.textContent = String(value)
+          group.append(term, description)
+          details.append(group)
+        }
+        card.querySelector('.review-comment')!.textContent = review.reviewText
         return card
       })
       list.replaceChildren(...cards)
@@ -185,31 +215,54 @@ import Footer from '../components/Footer.astro'
   #booking-review:not([hidden]), #booking-review label:not([for]) { display: grid; gap: .6rem; }
   #booking-review input, #booking-review select, #booking-review textarea { width: 100%; padding: .65rem; font: inherit; }
   .reviews-list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: clamp(1rem, 2vw, 1.5rem);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+    align-items: start;
+    gap: 1.25rem;
   }
-  .reviews-list :global(.review-card) {
-    min-width: 0;
-    padding: clamp(1.25rem, 3vw, 1.75rem);
-    border-radius: 1.25rem;
-    box-shadow: var(--shadow);
+  .review-card {
+    display: grid;
+    gap: 1.35rem;
+    padding: clamp(1.15rem, 3vw, 2rem);
+    border-radius: 1rem;
+    box-shadow: 0 3px 14px rgb(28 49 39 / 5%);
     overflow-wrap: anywhere;
   }
-  .reviews-list :global(.review-card-header) { align-items: baseline; margin-bottom: .4rem; }
-  .reviews-list :global(h3) { margin: 0; color: var(--forest); font: 600 1.35rem/1.25 Georgia, serif; }
-  .reviews-list :global(.review-stars) {
-    flex: none;
-    padding: .25rem .7rem;
-    border-radius: 999px;
-    background: #faf0db;
-    color: #755020;
-    font-size: .82rem;
+  .review-card-header, .review-identity { display: flex; align-items: center; gap: .8rem; }
+  .review-card-header { flex-wrap: wrap; margin: 0; }
+  .review-identity { min-width: 0; }
+  .review-initials {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    background: #fdf1e3;
+    color: #92400e;
+    font-weight: 700;
   }
-  .reviews-list :global(.review-comment) {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid #e1e7e1;
-    color: var(--ink);
-    white-space: pre-line;
+  .review-identity h3 { margin: 0; font-size: 1.18rem; color: var(--forest); }
+  .review-verified { font-size: .8rem; color: var(--forest); }
+  .review-score { margin-inline-start: auto; text-align: end; }
+  .review-stars { color: #a54c0a; letter-spacing: .06em; }
+  .review-label, .review-details :global(dt) {
+    color: var(--muted);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .review-details {
+    margin: 0;
+    padding-block: 1.1rem;
+    border-block: 1px solid #dfe5df;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .review-details:empty { display: none; }
+  .review-details :global(dd) { margin: .2rem 0 0; font-weight: 550; }
+  .review-card .review-comment { margin: .35rem 0 0; line-height: 1.65; white-space: pre-line; }
+  @media (max-width: 520px) {
+    .review-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
