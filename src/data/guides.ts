@@ -3,11 +3,36 @@ export const guides = [
     slug: 'book-sgr-without-mpesa',
     title: 'How to book SGR tickets without M-Pesa',
     description: 'Your options as an international traveller, from requesting seats to confirming payment.',
+    closing: "Safari Rail is an independent assistance service not endorsed, affiliated, or authorized by KRC. Karibu Kenya.",
     sections: [
-      { heading: 'Start with the official booking option', paragraphs: ['Madaraka Express is operated by Kenya Railways. You can check journeys and the available booking options through its official ticketing website. Safari Rail is an independent assistance service for travellers who want help with the process.', 'If you do not have M-Pesa or a Kenyan bank account, talk to us before sending money. We can explain the payment options we support and confirm whether we can help with your journey.'] },
-      { heading: 'Request your seats before paying', paragraphs: ['Choose a travel date, preferred departure and class, then enter the passenger details requested by the booking form. Names and identification should match the documents you will use for travel.', 'A request is not a confirmed reservation. We check availability and send the total cost, including our separate service fee, before asking you to pay. If you need the return journey or a different route, confirm it with us on WhatsApp.'] },
-      { heading: 'Confirm the payment method with us', paragraphs: ['Safari Rail supports payment arrangements using Wise, Remitly, Sendwave and Western Union. Availability, exchange rates and transfer charges depend on the provider and your country. Ask us for the current payment instructions before making a transfer.', 'Allow for transfer processing time. Your ticket is confirmed only after payment is received and the booking is completed; sending a transfer does not by itself secure a seat.'] },
-      { heading: 'Keep your booking details for travel', paragraphs: ['We send your booking information through the agreed contact channel. Keep the booking message and ticket number available, and follow the ticket-printing instructions we send before departure.', 'Where timing and station access allow, we may help with pre-printing tickets. Confirm this arrangement with us instead of assuming it is included for every departure.'] },
+      {
+        heading: "Start with the official booking option.",
+        paragraphs: [
+          "Madaraka Express is operated by Kenya Railways Corporation. You can check journeys and the available booking options through its official ticketing website (https://metickets.krc.co.ke/). Safari Rail is an independent assistance service for travelers who want help with the booking process, mostly tourists who don't have access to MPESA. We do not sell or hold any tickets; we merely help to book them.",
+          "If you do not have M-Pesa, talk to us via filling in the request form, and then we can check the availability of the seats and then proceed to book your preferred dates. We use WhatsApp for such. Make sure you have WhatsApp. After sending your request, we explain the payment options we support and confirm whether we can help with your journey. We mostly accept Wise, Remitly, Sendwave, Western Union, and Crypto. We don't accept bank transfers or cards because of settlement. We need the funds immediately available in order to make a booking. We can accept bank transfers if your trip is at least 10 days ahead to allow bank settlement, which takes 3 to 5 WORKING DAYS (weekends, not counted)",
+        ],
+      },
+      {
+        heading: "Request your seats before paying.",
+        paragraphs: [
+          "Choose your travel date, preferred departure time, and class, then enter the passenger details requested by the booking form. Names and identification should match the documents you will use for travel. You need your original travel documents to board; copies are not allowed. Police abstracts obtained at the nearest police station can be used as identification documents.",
+          "A request is not a confirmed reservation. We check availability and send the total cost, including our separate service fee, before asking you to pay. If you need the return journey or a different route, confirm it with us on WhatsApp.",
+        ],
+      },
+      {
+        heading: "Confirm the payment method with us.",
+        paragraphs: [
+          "Safari Rail supports payment arrangements using Wise, Remitly, Sendwave, and Western Union. Availability, exchange rates, and transfer charges depend on the provider and your country. Ask us for the current payment instructions before making a transfer. We don't accept card payments because we don't have Stripe. We accept bank transfers if your trip is at least 10 days ahead to allow bank settlement, which takes 3 to 5 WORKING DAYS (weekends are not counted)",
+          "Allow for transfer processing time. Your ticket is confirmed only after payment is received and the booking is completed; sending a transfer does not by itself secure a seat.",
+        ],
+      },
+      {
+        heading: "Keep your booking details for travel.",
+        paragraphs: [
+          "We send your booking information through the agreed contact channel. Keep the booking message and ticket number available, and follow the ticket-printing instructions we send before departure. We offer complimentary ticket printing services if requested. We can give them to you in person or drop them at your accommodation free of charge.",
+          "Where timing and station access allow, we may help with pre-printing tickets. Confirm this arrangement with us instead of assuming it is included for every departure.",
+        ],
+      },
     ],
   },
   {

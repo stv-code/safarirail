@@ -29,8 +29,8 @@ const breadcrumbs = {
     </section>
     <div class="section article-layout">
       <article class="guide-body">
-        {guide.sections.map(section => <section><h2>{section.heading}</h2>{section.paragraphs.map(paragraph => <p>{paragraph}</p>)}{'items' in section && section.items && <ul>{section.items.map(item => <li>{item}</li>)}</ul>}</section>)}
-        <p>For the operator’s current booking options and travel rules, visit <a href={siteConfig.officialKrcUrl} target="_blank" rel="noopener noreferrer">Kenya Railways’ official booking website</a>. Safari Rail is an independent assistance service.</p>
+        {guide.sections.map(section => <section><h2>{section.heading}</h2>{section.paragraphs.map(paragraph => <p>{paragraph.split(/(https:\/\/metickets\.krc\.co\.ke\/)/).map(part => part === siteConfig.officialKrcUrl + '/' ? <a href={part}>{part}</a> : part)}</p>)}{'items' in section && section.items && <ul>{section.items.map(item => <li>{item}</li>)}</ul>}</section>)}
+        <p>For the operator’s current booking options and travel rules, visit <a href={siteConfig.officialKrcUrl} target="_blank" rel="noopener noreferrer">Kenya Railways’ official booking website</a>. {guide.closing ?? 'Safari Rail is an independent assistance service.'}</p>
       </article>
       <aside class="guide-aside">
         <p class="eyebrow">A local helping hand</p><h2>Let’s plan your journey.</h2><p>Tell us your dates and passengers. We’ll check the options before you pay.</p>
