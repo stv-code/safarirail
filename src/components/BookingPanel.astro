@@ -64,7 +64,7 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
     </select>
   </div>
   <div class="field">
-    <label for="children">Children (3-11)</label>
+    <label for="children">Children (under 12)</label>
     <select id="children" name="children">
       {[0, 1, 2, 3, 4].map((number) => <option value={number}>{number}</option>)}
     </select>
@@ -130,6 +130,7 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
   const stepElements = Array.from(document.querySelectorAll('[data-step]'))
   const stepIndicators = Array.from(document.querySelectorAll('[data-step-indicator]'))
   const passengerList = document.querySelector('#passenger-list')
+  const childAges = Array.from({ length: 12 }, (_, age) => age)
   let currentStep = 0
 
 
@@ -140,18 +141,22 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
 
   function calculateTotal() {
     const selectedClass = getSelectedClass()
-    if (!selectedClass || !(adultsInput instanceof HTMLSelectElement) || !(childrenInput instanceof HTMLSelectElement)) return 0
+    if (!selectedClass || !(adultsInput instanceof HTMLSelectElement)) return 0
 
     const adultPrice = Number(selectedClass.dataset.adult || 0)
     const childPrice = Number(selectedClass.dataset.child || 0)
     const adults = Number(adultsInput.value || 1)
-    const children = Number(childrenInput.value || 0)
+    const payingChildren = getExistingPassengers().filter((passenger) => Number(passenger.age) >= 3).length
 
-    return adults * adultPrice + children * childPrice
+    return adults * adultPrice + payingChildren * childPrice
   }
 
   function updateTotal() {
     if (!(totalOutput instanceof HTMLElement)) return
+    if (passengerList?.querySelector('select[name="passengerAge"]:invalid')) {
+      totalOutput.textContent = 'Select all child ages'
+      return
+    }
     totalOutput.textContent = `KES ${calculateTotal().toLocaleString()}`
   }
 
@@ -184,6 +189,8 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
       const genderInput = entry.querySelector('[name="passengerGender"]')
       const countryInput = entry.querySelector('[name="passengerCountryCode"]')
       return {
+        type: entry.getAttribute('data-passenger-type'),
+        age: entry.querySelector<HTMLSelectElement>('[name="passengerAge"]')?.value ?? '',
         fullName: fullNameInput instanceof HTMLInputElement ? fullNameInput.value : '',
         passportId: passportInput instanceof HTMLInputElement ? passportInput.value : '',
         gender: genderInput instanceof HTMLSelectElement ? genderInput.value : '',
@@ -195,14 +202,27 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
   function renderPassengerFields() {
     if (!(passengerList instanceof HTMLElement)) return
     const existingPassengers = getExistingPassengers()
+    const existingAdults = existingPassengers.filter((passenger) => passenger.type === 'Adult')
+    const existingChildren = existingPassengers.filter((passenger) => passenger.type === 'Child')
+    const adultCount = adultsInput instanceof HTMLSelectElement ? Number(adultsInput.value) : 1
     const passengerCount = getPassengerCount()
     passengerList.innerHTML = Array.from({ length: passengerCount }, (_, index) => {
-      const passenger = existingPassengers[index] || { fullName: '', passportId: '', gender: '', countryCode: '' }
       const passengerNumber = index + 1
       const passengerType = getPassengerType(index)
+      const existingPassenger = passengerType === 'Adult' ? existingAdults[index] : existingChildren[index - adultCount]
+      const passenger = existingPassenger ?? { fullName: '', passportId: '', gender: '', countryCode: '', age: '' }
       return `
-        <section class="passenger-entry" aria-labelledby="passenger-${passengerNumber}-heading">
+        <section class="passenger-entry" data-passenger-type="${passengerType}" aria-labelledby="passenger-${passengerNumber}-heading">
           <h3 id="passenger-${passengerNumber}-heading">${passengerType} ${passengerNumber}</h3>
+          ${passengerType === 'Child' ? `
+            <div class="field">
+              <label for="passenger-${passengerNumber}-age">Age on travel date</label>
+              <select id="passenger-${passengerNumber}-age" name="passengerAge" required>
+                <option value="">Select age</option>
+                ${childAges.map((age) => `<option value="${age}"${String(age) === passenger.age ? ' selected' : ''}>${age === 0 ? 'Under 1 year' : age}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
           <div class="field">
             <label for="passenger-${passengerNumber}-name">Full Name (as per Passport)</label>
             <input id="passenger-${passengerNumber}-name" name="passengerFullName" type="text" autocomplete="name" minlength="2" maxlength="120" placeholder="e.g. John Michael Smith" value="${passenger.fullName.replaceAll('"', '&quot;')}" required />
@@ -235,21 +255,10 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
   }
 
   function getPassengerPayload() {
-    if (!(passengerList instanceof HTMLElement)) return []
-    return Array.from(passengerList.querySelectorAll('.passenger-entry')).map((entry) => {
-      const fullNameInput = entry.querySelector('[name="passengerFullName"]')
-      const passportInput = entry.querySelector('[name="passengerPassportId"]')
-      const genderInput = entry.querySelector('[name="passengerGender"]')
-      const countryInput = entry.querySelector('[name="passengerCountryCode"]')
-      const countryCode = countryInput instanceof HTMLSelectElement ? countryInput.value : ''
-      return {
-        fullName: fullNameInput instanceof HTMLInputElement ? fullNameInput.value : '',
-        passportId: passportInput instanceof HTMLInputElement ? passportInput.value : '',
-        gender: genderInput instanceof HTMLSelectElement ? genderInput.value : '',
-        countryCode,
-        countryName: getCountryName(countryCode),
-      }
-    })
+    return getExistingPassengers().map((passenger) => ({
+      ...passenger,
+      countryName: getCountryName(passenger.countryCode),
+    }))
   }
 
   function setCurrentStep(nextStep: number) {
@@ -292,16 +301,19 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
   }
 
   classInput?.addEventListener('change', updateTotal)
+  passengerList?.addEventListener('change', (event) => {
+    if (event.target instanceof HTMLSelectElement && event.target.name === 'passengerAge') updateTotal()
+  })
   adultsInput?.addEventListener('change', () => {
-    updateTotal()
     renderPassengerFields()
+    updateTotal()
   })
   childrenInput?.addEventListener('change', () => {
-    updateTotal()
     renderPassengerFields()
+    updateTotal()
   })
-  updateTotal()
   renderPassengerFields()
+  updateTotal()
   setCurrentStep(0)
 
   fromStation?.addEventListener('change', () => {
@@ -371,6 +383,7 @@ import BookingAssistanceNotice from './BookingAssistanceNotice.astro'
       messageLines.push(
         'Passenger ' + (index + 1),
         'Name: ' + passenger.fullName,
+        ...(passenger.type === 'Child' ? ['Age on travel date: ' + (passenger.age === '0' ? 'Under 1 year' : passenger.age)] : []),
         'Passport/ID: ' + passenger.passportId,
         'Gender: ' + passenger.gender,
         'Country: ' + passenger.countryName,
