@@ -1,0 +1,73 @@
+<aside class="christmas" aria-label="Christmas greeting" hidden>
+  {['left', 'right'].map(side => (
+    <svg class={side} viewBox="0 0 180 64" aria-hidden="true">
+      <path stroke="#ffe2a2" d="M28 0v19 M82 0v9 M129 0v26" />
+      <circle cx="28" cy="36" r="18" fill="#ff5761" />
+      <path d="M11 32q17 13 34 0M11 40q17 13 34 0" stroke="#ffe8a3" stroke-width="3" fill="none" />
+      <circle cx="82" cy="23" r="15" fill="#ffcf57" />
+      <circle cx="129" cy="38" r="13" fill="#67dfb6" />
+      <path fill="#fffae6" d="M82 11l3 9 8 3-8 3-3 9-3-9-8-3 8-3zM55 5l2 7 5 2-5 2-2 7-2-7-5-2 5-2zM163 14l3 10 8 3-8 3-3 10-3-10-8-3 8-3z" />
+      <g fill="#ffdb79">
+        <circle cx="59" cy="48" r="3" /><circle cx="111" cy="15" r="2" /><circle cx="98" cy="55" r="2" />
+      </g>
+    </svg>
+  ))}
+  <strong>Merry Christmas <em>&amp; Happy New Year!</em></strong>
+  <a href="/#festive-schedule">See extra festive trains <span aria-hidden="true">→</span></a>
+</aside>
+
+<script is:inline>
+  (() => {
+    const banner = document.currentScript.previousElementSibling
+    const expiry = Date.parse('2027-01-02T00:00:00+03:00')
+    function refresh() {
+      const remaining = expiry - Date.now()
+      banner.hidden = remaining <= 0
+      // Keep long-lived tabs in sync without exceeding the browser timer limit.
+      if (remaining > 0) setTimeout(refresh, Math.min(remaining, 86400000))
+    }
+    refresh()
+  })()
+</script>
+
+<style>
+  .christmas:not([hidden]) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding: 12px min(19%, 200px);
+    min-height: 64px;
+    overflow: hidden;
+    background: linear-gradient(105deg, #005c48, #093e35 14%, #ae1038 32%, #bd1735 68%, #093e35 86%, #005c48);
+    color: #fffaf0;
+    text-align: center;
+  }
+  svg { position: absolute; top: 0; width: min(18%, 180px); }
+  .left { left: 1%; }
+  .right { right: 1%; transform: scaleX(-1); }
+  strong { font: bold clamp(1.15rem, 2vw, 1.55rem)/1.2 Georgia, serif; }
+  em { color: #ffe499; }
+  a {
+    padding: .55rem 1rem;
+    border-radius: 2rem;
+    background: #ffdf87;
+    color: #103d31;
+    font: 700 .82rem/1.25 system-ui, sans-serif;
+  }
+  a:hover { background: #fff3cd; }
+  a:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  @media (max-width: 1024px) {
+    .christmas:not([hidden]) { flex-direction: column; gap: 6px; padding-inline: 12%; }
+    svg { width: 140px; }
+    .left { left: -77px; }
+    .right { right: -77px; }
+    a { background: transparent; color: white; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
+    a:hover { background: transparent; color: #ffe499; }
+  }
+  @media (max-width: 560px) {
+    em { display: block; }
+  }
+</style>

@@ -2,6 +2,7 @@
 import '../styles/global.css'
 import '../styles/refresh.css'
 import Analytics from '@vercel/analytics/astro'
+import ChristmasBanner from '../components/ChristmasBanner.astro'
 import { siteConfig } from '@/config/site'
 
 const {
@@ -61,6 +62,7 @@ const structuredData = {
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
+    <ChristmasBanner />
     <slot />
     <script is:inline>
       window.webAnalyticsBeforeSend = (event) => {
